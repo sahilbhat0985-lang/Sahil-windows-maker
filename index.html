@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window Total Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background:#eef2f7; padding:15px; max-width:520px; margin:auto; padding-bottom:30px; }
+
+  h1 { font-size:22px; text-align:center; margin-bottom:15px; color:#1a237e; }
+  
+  .card { background:#fff; border-radius:12px; padding:15px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  h3 { font-size:18px; color:#333; margin-bottom:12px; border-bottom:2px solid #eee; padding-bottom:5px; }
+
+  .row { display:flex; gap:8px; margin-bottom:10px; }
+  .row input { flex:1; padding:12px; border-radius:8px; border:1px solid #ccc; font-size:16px; width: 100%; margin-bottom: 0; outline:none; }
+  .row input:focus { border-color:#1a237e; }
+  
+  button { width:100%; padding:14px; border-radius:8px; border:none; font-size:18px; font-weight:bold; cursor:pointer; margin-bottom:10px; }
+  .btn-add { background:#1a237e; color:#fff; }
+  
+  .btn-img { background:#ff9800; color:#fff; display:flex; justify-content:center; align-items:center; gap:8px; }
+  .btn-wa { background:#25D366; color:#fff; display:flex; justify-content:center; align-items:center; gap:8px; }
+  .btn-clear { background:#ffebee; color:#c62828; margin-bottom:0; }
+
+  /* Notebook Style */
+  .diary-paper {
+    background-color: #fff;
+    background-image: repeating-linear-gradient(#e0e0e0 0px, #e0e0e0 1px, transparent 1px, transparent 40px);
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .diary-row {
+    display: flex; justify-content: space-between; align-items: center;
+    height: 40px; line-height: 40px; font-size: 20px; font-weight: 600;
+    color: #222; padding: 0 15px; font-family: 'Courier New', Courier, monospace;
+  }
+  .diary-row span:last-child { color: #1a237e; }
+  
+  /* Naya Section Title */
+  .section-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #c62828;
+    background: #ffebee;
+    padding: 8px 15px;
+    border-bottom: 1px solid #ccc;
+    font-family: 'Segoe UI', sans-serif;
+  }
+</style>
+</head>
+<body>
+
+<h1>🪟 Window Total Calculator</h1>
+
+<div class="card">
+  <h3>Naya Size Add Karein</h3>
+  <div class="row">
+    <input type="number" id="height" placeholder="Height">
+    <input type="number" id="width" placeholder="Width">
+    <input type="number" id="qty" placeholder="Qty">
+  </div>
+  <button class="btn-add" onclick="addWindow()">➕ Add Karein</button>
+</div>
+
+<div id="captureArea">
+  <div class="card" id="windowListSection" style="display:none;">
+    <h3>📝 Total Hisaab / Window List</h3>
+    <div class="diary-paper" id="windowList"></div>
+  </div>
+
+  <div class="card" id="sizeListSection" style="display:none;">
+    <h3>📊 Total Hisaab / Size List</h3>
+    <div class="diary-paper" id="sizeList"></div>
+  </div>
+</div>
+
+<div class="card" id="actionSection" style="display:none;">
+  <button class="btn-img" id="downloadBtn" onclick="downloadImage()">📸 Image Banayein (Download)</button>
+  <button class="btn-wa" onclick="sendWhatsApp()">📲 WhatsApp Par Text Bhejein</button>
+  <button class="btn-clear" onclick="clearAll()">🗑️ Sab Clear Karein</button>
+</div>
+
+<script>
+  let windows = JSON.parse(localStorage.getItem('windowData') || '[]');
+
+  function save() {
+    localStorage.setItem('windowData', JSON.stringify(windows));
+    render();
+  }
+
+  function addWindow() {
+    const height = parseFloat(document.getElementById('height').value);
+    const width = parseFloat(document.getElementById('width').value);
+    const qty = parseInt(document.getElementById('qty').value);
+
+    if (!height || !width || !qty) {
+      alert('Height, Width aur Qty, teeno daalein!');
+      return;
+    }
+
+    const existingIndex = windows.findIndex(w => w.height === height && w.width === width);
+
+    if (existingIndex !== -1) {
+      windows[existingIndex].qty += qty;
+    } else {
+      windows.push({ height, width, qty });
+    }
+
+    document.getElementById('height').value = '';
+    document.getElementById('width').value = '';
+    document.getElementById('qty').value = '';
+
+    save();
+  }
+
+  function clearAll() {
+    if(confirm('Kya aap sach mein saara data clear karna chahte hain?')) {
+      windows = [];
+      save();
+    }
+  }
+
+  function downloadImage() {
+    const captureArea = document.getElementById('captureArea');
+    const btn = document.getElementById('downloadBtn');
+    
+    btn.innerHTML = "⏳ Image ban rahi hai...";
+    btn.disabled = true;
+    
+    setTimeout(() => {
+      html2canvas(captureArea, { backgroundColor: "#eef2f7", scale: 2 }).then(canvas => {
+        const image = canvas.toDataURL("image/jpeg", 0.9);
+        const link = document.createElement('a');
+        link.download = 'Window-Hisaab.jpg';
+        link.href = image;
+        link.click();
+        
+        btn.innerHTML = "📸 Image Banayein (Download)";
+        btn.disabled = false;
+      }).catch(err => {
+        alert("Image banane mein error aaya!");
+        btn.innerHTML = "📸 Image Banayein (Download)";
+        btn.disabled = false;
+      });
+    }, 100);
+  }
+
+  function sendWhatsApp() {
+    if (windows.length === 0) return alert('Koi hisaab nahi hai bhejne ke liye!');
+
+    let msg = "🪟 *Window Total Hisaab*\n\n*Window List:*\n";
+    windows.forEach(w => msg += `${w.height} - ${w.width} = ${w.qty}\n`);
+
+    msg += `\n*Total Size List:*\n`;
+    let heightTotals = {}, widthTotals = {};
+
+    windows.forEach(w => {
+      if (!heightTotals[w.height]) heightTotals[w.height] = 0;
+      heightTotals[w.height] += w.qty;
+      
+      // Width mein +1 jodein
+      let wPlus1 = w.width + 1;
+      if (!widthTotals[wPlus1]) widthTotals[wPlus1] = 0;
+      widthTotals[wPlus1] += w.qty;
+    });
+
+    msg += `*Heights:*\n`;
+    for (let h in heightTotals) msg += `${h} = ${heightTotals[h]}\n`;
+    
+    msg += `\n*Widths (+1):*\n`;
+    for (let w in widthTotals) msg += `${w} = ${widthTotals[w]}\n`;
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function render() {
+    const windowListSection = document.getElementById('windowListSection');
+    const sizeListSection = document.getElementById('sizeListSection');
+    const actionSection = document.getElementById('actionSection');
+    const windowListDiv = document.getElementById('windowList');
+    const sizeListDiv = document.getElementById('sizeList');
+
+    if (windows.length === 0) {
+      windowListSection.style.display = 'none';
+      sizeListSection.style.display = 'none';
+      actionSection.style.display = 'none';
+      return;
+    }
+
+    windowListSection.style.display = 'block';
+    sizeListSection.style.display = 'block';
+    actionSection.style.display = 'block';
+
+    let windowHtml = '';
+    windows.forEach(w => {
+      windowHtml += `<div class="diary-row"><span>${w.height} - ${w.width}</span><span>= ${w.qty}</span></div>`;
+    });
+    windowListDiv.innerHTML = windowHtml;
+
+    let heightTotals = {}, widthTotals = {};
+    windows.forEach(w => {
+      // Height Total
+      if (!heightTotals[w.height]) heightTotals[w.height] = 0;
+      heightTotals[w.height] += w.qty;
+      
+      // Width Total (+1 inch)
+      let wPlus1 = w.width + 1;
+      if (!widthTotals[wPlus1]) widthTotals[wPlus1] = 0;
+      widthTotals[wPlus1] += w.qty;
+    });
+
+    let sizeHtml = '';
+    
+    // Height Section
+    sizeHtml += `<div class="section-title">📏 Heights</div>`;
+    for (let h in heightTotals) {
+      sizeHtml += `<div class="diary-row"><span>${h}</span><span>= ${heightTotals[h]}</span></div>`;
+    }
+
+    // Width Section (With +1 logic)
+    sizeHtml += `<div class="section-title">📐 Widths (+1 inch)</div>`;
+    for (let w in widthTotals) {
+      sizeHtml += `<div class="diary-row"><span>${w}</span><span>= ${widthTotals[w]}</span></div>`;
+    }
+
+    sizeListDiv.innerHTML = sizeHtml;
+  }
+
+  render();
+</script>
+</body>
+</html>
